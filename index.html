@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fractals Tool</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background:#4a7ab5; font-family:Arial,sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px; }
+.app-container { background:#3a6aaa; border-radius:16px; padding:14px; border:4px solid #2a5a9a; box-shadow:0 8px 32px rgba(0,0,0,.4); width:900px; max-width:100%; }
+
+/* TOP MENU */
+.top-menu { display:flex; gap:8px; margin-bottom:10px; align-items:center; justify-content:space-between; }
+.fractal-icons { display:flex; gap:6px; flex-wrap:wrap; }
+.icon-btn { width:68px; height:68px; border-radius:12px; border:3px solid #aaa; background:#d8dae8; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .15s; overflow:hidden; padding:0; }
+.icon-btn:hover { border-color:#fff; transform:scale(1.05); }
+.icon-btn.active { border-color:#ff69b4; background:#ffe; box-shadow:0 0 10px #ff69b4; }
+.icon-btn canvas { width:58px; height:58px; display:block; }
+.toolbox-btn { width:72px; height:72px; background:#b0c4de; border-radius:10px; border:3px solid #aaa; display:flex; align-items:center; justify-content:center; font-size:28px; }
+
+/* CONTROLS */
+.controls { display:flex; gap:8px; margin-bottom:10px; align-items:center; flex-wrap:wrap; }
+.ctrl-btn { padding:8px 14px; border-radius:6px; border:2px solid #5a8; background:#7dc; font-weight:bold; font-size:13px; cursor:pointer; color:#222; transition:all .1s; }
+.ctrl-btn:hover { background:#9ef; }
+.ctrl-btn:active { transform:scale(.95); }
+.ctrl-btn.minus,.ctrl-btn.plus { background:#bbb; font-size:18px; padding:6px 14px; border-color:#888; }
+
+/* BLANK TOOLBAR */
+.blank-toolbar { display:none; flex-direction:column; gap:6px; margin-bottom:8px; background:#2a5a9a; border-radius:8px; padding:7px 10px; }
+.blank-toolbar.visible { display:flex; }
+.tb-row { display:flex; gap:5px; align-items:center; flex-wrap:nowrap; }
+.btb { padding:5px 9px; border-radius:5px; border:2px solid #aaa; background:#c8d8f0; cursor:pointer; font-size:12px; font-weight:bold; color:#222; transition:all .1s; white-space:nowrap; }
+.btb:hover { background:#fff; }
+.btb.active { background:#ff69b4; border-color:#ff69b4; color:white; }
+.tlabel { color:white; font-size:12px; font-weight:bold; white-space:nowrap; }
+.stroke-sel { padding:3px 5px; border-radius:4px; border:1px solid #aaa; background:#fff; font-size:12px; }
+
+/* COLOR SWATCHES */
+.csw { width:22px; height:22px; border-radius:4px; border:2px solid #aaa; cursor:pointer; transition:transform .1s; display:inline-block; flex-shrink:0; }
+.csw:hover { transform:scale(1.2); }
+.csw.active { border-color:white; border-width:3px; }
+.no-fill { width:22px; height:22px; border-radius:4px; border:2px solid #aaa; cursor:pointer; background:white; position:relative; flex-shrink:0; display:inline-block; }
+.no-fill::after { content:''; position:absolute; top:1px; left:9px; width:2px; height:18px; background:#e33; transform:rotate(45deg); transform-origin:center; }
+.no-fill:hover { transform:scale(1.2); }
+.no-fill.active { border-color:white; border-width:3px; }
+.cmode-grp { display:flex; border-radius:5px; overflow:hidden; border:2px solid #aaa; flex-shrink:0; }
+.cmode-btn { padding:3px 8px; font-size:11px; font-weight:bold; cursor:pointer; background:#5588bb; color:#dde; border:none; transition:all .1s; }
+.cmode-btn.active { background:#ffe; color:#222; }
+.cur-color { width:24px; height:22px; border-radius:4px; border:2px solid white; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; font-weight:bold; }
+
+/* TRANSFORM TOOLBAR (Next mode) */
+.transform-toolbar { display:none; gap:6px; align-items:center; justify-content:center; background:#1a3060; border-radius:8px; padding:6px 10px; margin-bottom:6px; flex-wrap:wrap; }
+.transform-toolbar.visible { display:flex; }
+.ttb { padding:4px 10px; border-radius:5px; border:2px solid #aaa; background:#5577bb; cursor:pointer; font-size:12px; font-weight:bold; color:white; transition:all .1s; white-space:nowrap; }
+.ttb:hover { background:#88aaee; }
+.ttb.active { background:#ff8800; border-color:#ff6600; }
+.ttb-label { color:#adf; font-size:12px; font-weight:bold; }
+.ttb-sep { width:1px; height:22px; background:#556; flex-shrink:0; }
+.edit-banner { display:none; gap:8px; align-items:center; justify-content:center; background:#1a4080; border-radius:8px; padding:7px 12px; margin-bottom:8px; flex-wrap:wrap; }
+.edit-banner.visible { display:flex; }
+.edit-label { color:#ffe; font-size:13px; font-weight:bold; }
+.edit-tab { padding:5px 16px; border-radius:6px; border:2px solid #aaa; background:#5588bb; font-weight:bold; font-size:13px; cursor:pointer; color:white; transition:all .15s; }
+.edit-tab:hover { background:#77aadd; }
+.edit-tab.active { background:#ff8800; border-color:#ff6600; box-shadow:0 0 6px #ff8800; }
+.edit-clear { padding:5px 12px; border-radius:6px; border:2px solid #c44; background:#e66; font-weight:bold; font-size:12px; cursor:pointer; color:white; }
+.edit-clear:hover { background:#f88; }
+
+/* MAIN AREA */
+.main-area { display:flex; gap:10px; margin-bottom:10px; }
+.canvas-wrap { flex:1; background:white; border-radius:8px; border:2px solid #aaa; position:relative; width:460px; height:320px; overflow:hidden; flex-shrink:0; }
+.canvas-wrap canvas { position:absolute; top:0; left:0; width:460px; height:320px; }
+#main-canvas { z-index:1; }
+#draw-canvas { z-index:2; display:none; }
+.warn-msg { position:absolute; top:10px; left:50%; transform:translateX(-50%); color:#c00; font-weight:bold; font-size:13px; text-align:center; pointer-events:none; white-space:nowrap; z-index:10; display:none; }
+
+/* TABLE */
+.table-area { width:200px; flex-shrink:0; }
+.data-table { width:100%; border-collapse:collapse; font-size:12px; background:#ffe; border-radius:6px; overflow:hidden; }
+.data-table th { background:#d4a800; color:#333; padding:5px 4px; text-align:center; font-weight:bold; font-size:11px; }
+.data-table td { padding:4px 6px; text-align:center; border-bottom:1px solid #ddd; }
+.data-table tr:nth-child(even) td { background:#fffacd; }
+.data-table tr.current td { background:#add8e6; font-weight:bold; }
+
+/* PREVIEW PANELS */
+.preview-panels { display:flex; gap:10px; }
+.preview-panel { flex:1; border-radius:8px; border:2px solid #aaa; padding:8px; text-align:center; background:#c8d8f0; transition:all .2s; cursor:default; }
+.preview-panel.clickable { cursor:pointer; }
+.preview-panel.clickable:hover { border-color:#ff69b4; background:#d8eaff; }
+.preview-panel.editing { border-color:#ff8800; background:#fff3cc; box-shadow:0 0 8px #ff8800; }
+.preview-panel .label { font-weight:bold; font-size:14px; margin-bottom:5px; color:#222; }
+.preview-panel canvas { display:block; margin:0 auto; background:white; border-radius:4px; border:1px solid #ccc; }
+.preview-panel .hint { font-size:10px; color:#666; margin-top:3px; min-height:14px; }
+</style>
+</head>
+<body>
+<div class="app-container">
+
+  <div class="top-menu">
+    <div class="fractal-icons">
+      <div class="icon-btn" id="btn-lshape"     onclick="selectFractal('lshape')"     title="L-Shape Fractal"><canvas id="icon-lshape"     width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-plus"        onclick="selectFractal('plus')"        title="Plus Fractal"><canvas id="icon-plus"        width="58" height="58"></canvas></div>
+      <div class="icon-btn active" id="btn-cross"       onclick="selectFractal('cross')"       title="Cross Fractal"><canvas id="icon-cross"       width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-checkerx"    onclick="selectFractal('checkerx')"    title="Checker-X Fractal"><canvas id="icon-checkerx"    width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-lchecker"    onclick="selectFractal('lchecker')"    title="L-Checker Fractal"><canvas id="icon-lchecker"    width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-koch"       onclick="selectFractal('koch')"       title="Koch Snowflake"><canvas id="icon-koch"       width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-tree"       onclick="selectFractal('tree')"       title="Fractal Tree"><canvas id="icon-tree"       width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-carpet"     onclick="selectFractal('carpet')"     title="Sierpinski Carpet"><canvas id="icon-carpet"     width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-sierpinski" onclick="selectFractal('sierpinski')" title="Sierpinski Triangle"><canvas id="icon-sierpinski" width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-blank"      onclick="selectFractal('blank')"      title="Custom Fractal"><canvas id="icon-blank"      width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-xfour"     onclick="selectFractal('xfour')"     title="X-Four Fractal"><canvas id="icon-xfour"     width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-diamond"   onclick="selectFractal('diamond')"   title="Diamond Fractal"><canvas id="icon-diamond"   width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-bigx"      onclick="selectFractal('bigx')"      title="Big-X Fractal"><canvas id="icon-bigx"      width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-frame"     onclick="selectFractal('frame')"     title="Frame Fractal"><canvas id="icon-frame"     width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-corners"   onclick="selectFractal('corners')"   title="Corners Fractal"><canvas id="icon-corners"   width="58" height="58"></canvas></div>
+      <div class="icon-btn" id="btn-grid9"     onclick="selectFractal('grid9')"     title="Grid-9 Fractal"><canvas id="icon-grid9"     width="58" height="58"></canvas></div>
+    </div>
+    <div class="toolbox-btn">🔧</div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="hand-btn" onclick="toggleHand()">✋</button>
+    <button class="ctrl-btn" onclick="zoomIn()">🔍+</button>
+    <button class="ctrl-btn" onclick="zoomOut()">🔍-</button>
+    <button class="ctrl-btn" onclick="resetAll()">RESET</button>
+    <button class="ctrl-btn minus" onclick="prevStage()">−</button>
+    <button class="ctrl-btn plus"  onclick="nextStage()">+</button>
+    <button class="ctrl-btn" id="play-btn" onclick="togglePlay()">PLAY</button>
+  </div>
+
+  <!-- BLANK TOOLBAR -->
+  <div class="blank-toolbar" id="blank-toolbar">
+    <!-- 1행: 도구 -->
+    <div class="tb-row">
+      <span class="tlabel">도구:</span>
+      <button class="btb" id="tool-select"   onclick="setDrawTool('select')">🖱️ 선택</button>
+      <button class="btb active" id="tool-pen" onclick="setDrawTool('pen')">✏️ 펜</button>
+      <button class="btb" id="tool-line"     onclick="setDrawTool('line')">📏 선</button>
+      <button class="btb" id="tool-rect"     onclick="setDrawTool('rect')">⬜ 사각형</button>
+      <button class="btb" id="tool-triangle" onclick="setDrawTool('triangle')">🔺 삼각형</button>
+      <button class="btb" id="tool-circle"   onclick="setDrawTool('circle')">⭕ 원</button>
+      <button class="btb" id="tool-eraser"   onclick="setDrawTool('eraser')">🧹 지우개</button>
+      <button class="btb" onclick="undo()" title="되돌리기 (Ctrl+Z)" style="background:#e8d8f0;border-color:#9966bb">↩ 실행취소</button>
+      <button class="btb" onclick="deleteSelected()" id="del-btn" style="display:none;background:#fcc">🗑 삭제</button>
+    </div>
+    <!-- 2행: 색상 -->
+    <div class="tb-row">
+      <div class="cmode-grp">
+        <button class="cmode-btn active" id="cmode-stroke" onclick="setColorMode('stroke')">선색</button>
+        <button class="cmode-btn"        id="cmode-fill"   onclick="setColorMode('fill')">채우기</button>
+      </div>
+      <div class="cur-color" id="cur-color" style="background:#222"></div>
+      <!-- fill color initialized to green via JS -->
+      <div class="no-fill" onclick="pickSwatch(this,'none')" id="sw-none" title="투명"></div>
+      <div class="csw" style="background:#222" onclick="pickSwatch(this,'#222')" id="sw1"></div>
+      <div class="csw" style="background:#e33" onclick="pickSwatch(this,'#e33')" id="sw2"></div>
+      <div class="csw" style="background:#3a8" onclick="pickSwatch(this,'#3a8')" id="sw3"></div>
+      <div class="csw" style="background:#38f" onclick="pickSwatch(this,'#38f')" id="sw4"></div>
+      <div class="csw" style="background:#f90" onclick="pickSwatch(this,'#f90')" id="sw5"></div>
+      <div class="csw" style="background:#ff0" onclick="pickSwatch(this,'#ff0')" id="sw6"></div>
+      <div class="csw" style="background:#93c" onclick="pickSwatch(this,'#93c')" id="sw7"></div>
+      <div class="csw" style="background:#fff;border-color:#999" onclick="pickSwatch(this,'#fff')" id="sw8"></div>
+      <span class="tlabel" style="margin-left:4px">굵기:</span>
+      <select class="stroke-sel" onchange="drawStroke=+this.value">
+        <option value="1">1px</option><option value="2" selected>2px</option>
+        <option value="4">4px</option><option value="8">8px</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="edit-banner" id="edit-banner">
+    <span class="edit-label">편집 중:</span>
+    <button class="edit-tab active" id="etab-initial" onclick="setEditTarget('initial')">Initial</button>
+    <button class="edit-tab"        id="etab-next"    onclick="setEditTarget('next')">Next</button>
+    <button class="edit-clear" onclick="clearEditCanvas()">🗑️ 지우기</button>
+    <span class="edit-label" style="color:#adf;font-size:11px">※ 다른 탭 클릭 시 자동저장</span>
+  </div>
+
+  <!-- TRANSFORM TOOLBAR (Next mode) -->
+  <div class="transform-toolbar" id="transform-toolbar">
+    <span class="ttb-label">변환:</span>
+    <button class="ttb active" id="ttool-select" onclick="setNextTool('select')">🖱️ 선택</button>
+    <button class="ttb" id="ttool-pen" onclick="setNextTool('pen')">✏️ 그리기</button>
+    <div class="ttb-sep"></div>
+    <span class="ttb-label" id="transform-hint" style="font-size:11px;color:#cce">도형을 클릭하여 이동·크기·회전</span>
+    <div class="ttb-sep"></div>
+    <button class="ttb" onclick="nudgeSelected(-5,0)" title="왼쪽">◀</button>
+    <button class="ttb" onclick="nudgeSelected(0,-5)" title="위">▲</button>
+    <button class="ttb" onclick="nudgeSelected(0,5)"  title="아래">▼</button>
+    <button class="ttb" onclick="nudgeSelected(5,0)"  title="오른쪽">▶</button>
+    <div class="ttb-sep"></div>
+    <button class="ttb" onclick="scaleSelected(1.1)"  title="확대">🔍+</button>
+    <button class="ttb" onclick="scaleSelected(0.9)"  title="축소">🔍-</button>
+    <button class="ttb" onclick="rotateSelected(-15)" title="반시계">↺</button>
+    <button class="ttb" onclick="rotateSelected(15)"  title="시계">↻</button>
+    <div class="ttb-sep"></div>
+    <button class="ttb" onclick="copyToClipboard()" title="선택 도형 복사 (Ctrl+C)" style="background:#2a7a2a;border-color:#1a5a1a">📋 복사</button>
+    <button class="ttb" onclick="pasteFromClipboard()" title="붙여넣기 (Ctrl+V)" style="background:#2a5a7a;border-color:#1a3a5a">📌 붙여넣기</button>
+    <button class="ttb" onclick="copyInitialToNext()" title="Initial 전체를 Next로 복사" style="background:#447;border-color:#336">⬇ Initial복사</button>
+    <div class="ttb-sep"></div>
+    <button class="ttb" onclick="deleteSelected()" style="background:#c44;border-color:#a22">🗑 삭제</button>
+  </div>
+
+  <div class="main-area">
+    <div class="canvas-wrap" id="canvas-wrap">
+      <div class="warn-msg" id="warn-msg">Too many objects to draw.<br>The table will still be updated.</div>
+      <canvas id="main-canvas" width="460" height="320"></canvas>
+      <canvas id="draw-canvas" width="460" height="320"></canvas>
+      <div id="dim-box" style="
+        position:absolute;top:10px;right:10px;z-index:20;
+        background:rgba(15,35,80,0.90);border:2px solid #7af;
+        border-radius:10px;padding:7px 14px;text-align:center;
+        pointer-events:none;min-width:116px;box-shadow:0 2px 12px rgba(0,0,0,.5);">
+        <div style="color:#adf;font-size:10px;font-weight:bold;letter-spacing:0.5px;">프랙탈 차원</div>
+        <div style="color:#cce;font-size:9px;margin-bottom:2px;">Fractal Dimension</div>
+        <div id="dim-value" style="color:#7ff;font-size:24px;font-weight:bold;line-height:1.2;"></div>
+        <div id="dim-formula" style="color:#ffd;font-size:10px;margin-top:3px;"></div>
+      </div>
+    </div>
+    <div class="table-area">
+      <table class="data-table">
+        <thead><tr>
+          <th>Stage</th><th id="col2-hdr">Number of<br>Shapes</th><th id="col3-hdr">Total Colored<br>Area</th>
+        </tr></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="preview-panels">
+    <div class="preview-panel" id="panel-now">
+      <div class="label">Now</div>
+      <canvas id="prev-now" width="130" height="90"></canvas>
+      <div class="hint" id="hint-now"></div>
+    </div>
+    <div class="preview-panel clickable" id="panel-next" onclick="blankPanelClick('next')">
+      <div class="label">Next</div>
+      <canvas id="prev-next" width="130" height="90"></canvas>
+      <div class="hint" id="hint-next">클릭하여 편집</div>
+    </div>
+    <div class="preview-panel clickable" id="panel-initial" onclick="blankPanelClick('initial')">
+      <div class="label">Initial</div>
+      <canvas id="prev-initial" width="130" height="90"></canvas>
+      <div class="hint" id="hint-initial">클릭하여 편집</div>
+    </div>
+  </div>
+
+</div><!-- /app-container -->
+
+<script>
+// ============================================================  STATE
+let currentFractal = 'cross', currentStage = 0;
+const MAX_STAGE = 10;
+let playInterval = null, zoom = 1;
+
+// Drawing
+let drawTool   = 'pen';
+let drawColor  = '#222';
+let fillColor  = '#3a8';
+let colorMode  = 'stroke';
+let drawStroke = 2;
+let isDrawing  = false;
+let drawStartX = 0, drawStartY = 0, drawSnap = null;
+let currentPenStroke = null;
+
+// Blank mode
+let editTarget = 'initial';
+let blankStage = 0;
+const customStrokes = { initial: [], next: [] };
+
+// ---- Selection state ----
+let selectedIdx   = -1;   // index into customStrokes[editTarget]
+let dragMode      = null; // 'move' | 'resize-nw/ne/se/sw' | 'rotate'
+let dragOriginX   = 0, dragOriginY = 0;
+let origStroke    = null; // snapshot of stroke before drag
+const HANDLE_R    = 7;    // handle radius px
+
+// ---- Clipboard ----
+let clipboard = null;  // copied stroke object
+
+// ---- Undo history ----
+const undoHistory = { initial: [], next: [] };
+const MAX_UNDO = 50;
+
+// ============================================================  FRACTAL DATA
+const fractals = {
+  lshape: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){ const n=Math.pow(4,s); return { col2:Math.round(n), col3:(Math.pow(4/9,s)).toFixed(5) }; },
+    draw: drawLShape,
+    dim: '1.2619', dimFormula: 'log(4)/log(3)',
+  },
+  plus: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){ const n=Math.pow(5,s); return { col2:Math.round(n), col3:(Math.pow(5/9,s)).toFixed(5) }; },
+    draw: drawPlus,
+    dim: '1.4650', dimFormula: 'log(5)/log(3)',
+  },
+  cross: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){ const n=Math.pow(5,s); return { col2:Math.round(n), col3:(Math.pow(5/9,s)).toFixed(5) }; },
+    draw: drawCross,
+    dim: '1.3652', dimFormula: 'log(9)/log(5)',
+  },
+  checkerx: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){ const n=Math.pow(8,s); return { col2:Math.round(n), col3:(Math.pow(8/16,s)).toFixed(5) }; },
+    draw: drawCheckerX,
+    dim: '1.5000', dimFormula: 'log(8)/log(4)',
+  },
+  lchecker: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){ const n=Math.pow(10,s); return { col2:Math.round(n), col3:(Math.pow(10/16,s)).toFixed(5) }; },
+    draw: drawLChecker,
+    dim: '1.6610', dimFormula: 'log(10)/log(4)',
+  },
+  koch: {
+    col2:'Number of<br>Segments', col3:'Total Length',
+    getStats(s){ return { col2:Math.round(3*Math.pow(4,s)), col3:Math.pow(4/3,s).toFixed(5) }; },
+    draw: drawKoch,
+    dim: '1.2619', dimFormula: 'log(4)/log(3)',
+  },
+  tree: {
+    col2:'Number of<br>Segments', col3:'Total Length',
+    getStats(s){
+      const segs=[1,3,9,27,45,99,153,315,477],len=[1,2.21196,4.89275,10.82255,23.93902,52.95207,117.12767,259.08132,573.07662];
+      return { col2:segs[s]||'-', col3:len[s]||'-' };
+    },
+    draw: drawTree,
+    dim: '~2.00', dimFormula: '(Irregular Tree)',
+  },
+  carpet: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){
+      const sh=[1,9,73,585,4681],ar=[1,.8889,.7901,.7023,.6243,.5549,.4932,.4384,.3897];
+      return { col2:sh[s]!==undefined?sh[s]:'—', col3:ar[s]!==undefined?ar[s].toFixed(4):'—' };
+    },
+    draw: drawCarpet,
+    dim: '1.8928', dimFormula: 'log(8)/log(3)',
+  },
+  sierpinski: {
+    col2:'Number of<br>Shapes', col3:'Total Colored<br>Area',
+    getStats(s){ const sh=[1,4,10,22,46,94,190,382,766]; return { col2:sh[s]||'-', col3:0 }; },
+    draw: drawSierpinski,
+    dim: '1.5850', dimFormula: 'log(3)/log(2)',
+  },
+  xfour: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){ return { col2:Math.round(Math.pow(4,s)), col3:(Math.pow(4/9,s)).toFixed(5) }; },
+    draw: drawXFour,
+    dim: '1.2619', dimFormula: 'log(4)/log(3)',
+  },
+  diamond: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){ return { col2:Math.round(Math.pow(5,s)), col3:(Math.pow(5/9,s)).toFixed(5) }; },
+    draw: drawDiamond,
+    dim: '1.4650', dimFormula: 'log(5)/log(3)',
+  },
+  bigx: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){ return { col2:Math.round(Math.pow(5,s)), col3:(Math.pow(5/9,s)).toFixed(5) }; },
+    draw: drawBigX,
+    dim: '1.4650', dimFormula: 'log(5)/log(3)',
+  },
+  frame: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){ return { col2:Math.round(Math.pow(8,s)), col3:(Math.pow(8/9,s)).toFixed(5) }; },
+    draw: drawFrame,
+    dim: '1.8928', dimFormula: 'log(8)/log(3)',
+  },
+  corners: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){ return { col2:Math.round(Math.pow(6,s)), col3:(Math.pow(6/9,s)).toFixed(5) }; },
+    draw: drawCorners,
+    dim: '1.6309', dimFormula: 'log(6)/log(3)',
+  },
+  grid9: {
+    col2:'Number of<br>Shapes', col3:'Colored Area',
+    getStats(s){ return { col2:Math.round(Math.pow(7,s)), col3:(Math.pow(7/9,s)).toFixed(5) }; },
+    draw: drawGrid9,
+    dim: '1.7712', dimFormula: 'log(7)/log(3)',
+  },
+  blank: {
+    col2:'Number of<br>Shapes', col3:'Total Shapes',
+    getStats(s){
+      const ni=customStrokes.initial.length||1;
+      const nn=customStrokes.next.length||1;
+      const count=s===0?ni:ni*Math.pow(nn,s);
+      return { col2:Math.round(count), col3:Math.round(count) };
+    },
+    draw: drawBlankFractal,
+    dim: '-', dimFormula: '(Custom)',
+  },
+};
+
+// ============================================================  NEW FRACTAL DRAWS
+
+// Helper: fill a grid cell
+function fillCell(ctx, x, y, size, color){
+  ctx.fillStyle = color || '#00aadd';
+  ctx.fillRect(x, y, size, size);
+}
+
+// Image1: L-Shape fractal (3 squares in L, 1 large)
+// 3×3 grid, cells: (0,2),(1,2),(0,1),(0,0) → L+square → 4 cells
+function drawLShape(ctx, w, h, stage){
+  ctx.clearRect(0,0,w,h);
+  const size = Math.min(w,h) - 20;
+  const ox = (w-size)/2, oy = (h-size)/2;
+  const col = '#00aadd';
+  // pattern: bottom-left 2×2 block + top-right 1×1 in a 3×3
+  // positions in 3×3 normalized: (col,row) 0-indexed from top-left
+  // L-shape: (0,0),(0,1),(0,2),(1,2) → that's leftcol all + bottom-right
+  const cells = [[0,0],[0,1],[1,1],[0,2]]; // col,row in 3×3
+  function draw(x,y,s,d){
+    if(d===0){
+      ctx.fillStyle=col; ctx.fillRect(x,y,s-1,s-1); return;
+    }
+    const t=s/3;
+    for(const [c,r] of cells) draw(x+c*t, y+r*t, t, d-1);
+  }
+  draw(ox, oy, size, Math.min(stage,5));
+}
+
+// Image2: Plus/Cross fractal (5-cell plus in 3×3)
+function drawPlus(ctx, w, h, stage){
+  ctx.clearRect(0,0,w,h);
+  const size = Math.min(w,h) - 20;
+  const ox=(w-size)/2, oy=(h-size)/2;
+  const col='#00aadd';
+  // plus: center + 4 arms: (1,0),(0,1),(1,1),(2,1),(1,2)
+  const cells=[[1,0],[0,1],[1,1],[2,1],[1,2]];
+  function draw(x,y,s,d){
+    if(d===0){ctx.fillStyle=col;ctx.fillRect(x,y,s-0.5,s-0.5);return;}
+    const t=s/3;
+    for(const [c,r] of cells) draw(x+c*t,y+r*t,t,d-1);
+  }
+  draw(ox,oy,size,Math.min(stage,4));
+}
+
+// Image3: Big cross (arms of 2 cells each side)
+// 5×5 grid, cross shape: column 2 all rows + row 2 all cols
+function drawCross(ctx, w, h, stage){
+  ctx.clearRect(0,0,w,h);
+  const size=Math.min(w,h)-20;
+  const ox=(w-size)/2,oy=(h-size)/2;
+  const col='#00aadd';
+  const cells=[];
+  for(let r=0;r<5;r++) cells.push([2,r]); // vertical center
+  for(let c=0;c<5;c++) if(c!==2) cells.push([c,2]); // horizontal
+  function draw(x,y,s,d){
+    if(d===0){ctx.fillStyle=col;ctx.fillRect(x,y,s-0.3,s-0.3);return;}
+    const t=s/5;
+    for(const [c,r] of cells) draw(x+c*t,y+r*t,t,d-1);
+  }
+  draw(ox,oy,size,Math.min(stage,3));
+}
+
+// Image4: Checker-X (corners + inner cross-like, 4×4 grid with 8 cells)
+// Looking at image4: 4×4 grid, corners (0,0)(3,0)(0,3)(3,3) + inner (1,1)(2,1)(1,2)(2,2)
+function drawCheckerX(ctx, w, h, stage){
+  ctx.clearRect(0,0,w,h);
+  const size=Math.min(w,h)-20;
+  const ox=(w-size)/2,oy=(h-size)/2;
+  const col='#00aadd';
+  const cells=[[0,0],[3,0],[0,3],[3,3],[1,1],[2,1],[1,2],[2,2]];
+  function draw(x,y,s,d){
+    if(d===0){ctx.fillStyle=col;ctx.fillRect(x,y,s-0.3,s-0.3);return;}
+    const t=s/4;
+    for(const [c,r] of cells) draw(x+c*t,y+r*t,t,d-1);
+  }
+  draw(ox,oy,size,Math.min(stage,3));
+}
+
+// Image5: L-Checker (10 cells in 4×4 grid — irregular L-like checker)
+// From image5: looks like top-left heavy L with checkerboard feel
+// Cells: (0,0)(2,0)(0,1)(1,1)(3,1)(0,2)(2,2)(1,3)(2,3)(3,3) — roughly
+function drawLChecker(ctx, w, h, stage){
+  ctx.clearRect(0,0,w,h);
+  const size=Math.min(w,h)-20;
+  const ox=(w-size)/2,oy=(h-size)/2;
+  const col='#00aadd';
+  const cells=[[0,0],[2,0],[0,1],[1,1],[3,1],[0,2],[2,2],[1,3],[2,3],[3,3]];
+  function draw(x,y,s,d){
+    if(d===0){ctx.fillStyle=col;ctx.fillRect(x,y,s-0.3,s-0.3);return;}
+    const t=s/4;
+    for(const [c,r] of cells) draw(x+c*t,y+r*t,t,d-1);
+  }
+  draw(ox,oy,size,Math.min(stage,3));
+}
+
+// ============================================================  FRACTAL DRAWS (original)
+function kochSegment(ctx,x1,y1,x2,y2,d){
+  if(d===0){ctx.lineTo(x2,y2);return;}
+  const dx=x2-x1,dy=y2-y1,ax=x1+dx/3,ay=y1+dy/3,bx=x1+2*dx/3,by=y1+2*dy/3;
+  const px=ax+(bx-ax)*Math.cos(Math.PI/3)-(by-ay)*Math.sin(Math.PI/3);
+  const py=ay+(bx-ax)*Math.sin(Math.PI/3)+(by-ay)*Math.cos(Math.PI/3);
+  kochSegment(ctx,x1,y1,ax,ay,d-1);kochSegment(ctx,ax,ay,px,py,d-1);
+  kochSegment(ctx,px,py,bx,by,d-1);kochSegment(ctx,bx,by,x2,y2,d-1);
+}
+function drawKoch(ctx,w,h,stage){
+  ctx.clearRect(0,0,w,h);
+  const d=Math.min(stage,6),mg=24,size=Math.min(w,h)-mg*2,r=size/Math.sqrt(3),cx=w/2,cy=h/2+r*.15;
+  const pts=[];for(let i=0;i<3;i++){const a=-Math.PI/2+i*2*Math.PI/3;pts.push({x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)});}
+  ctx.strokeStyle='#333';ctx.lineWidth=Math.max(.4,1.2-d*.15);ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+  for(let i=0;i<3;i++) kochSegment(ctx,pts[i].x,pts[i].y,pts[(i+1)%3].x,pts[(i+1)%3].y,d);
+  ctx.closePath();ctx.stroke();
+}
+function drawTree(ctx,w,h,stage){
+  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#8B4513';ctx.lineWidth=1;
+  function br(x,y,a,l,d){if(d<0||l<1)return;const x2=x+Math.cos(a)*l,y2=y-Math.sin(a)*l;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();const nl=l*.65;br(x2,y2,a-.5,nl,d-1);br(x2,y2,a+.5,nl,d-1);if(d>1)br(x2,y2,a,nl*.8,d-2);}
+  br(w/2,h-20,Math.PI/2,h*.3,Math.min(stage,7));
+}
+function drawCarpet(ctx,w,h,stage){
+  ctx.clearRect(0,0,w,h);const mg=20,size=Math.min(w,h)-mg*2,ox=(w-size)/2,oy=(h-size)/2;
+  ctx.fillStyle='#111';ctx.fillRect(ox,oy,size,size);
+  function cut(x,y,s,d){if(d<=0||s<.5)return;const t=s/3;ctx.fillStyle='white';ctx.fillRect(x+t,y+t,t,t);for(let r=0;r<3;r++)for(let c=0;c<3;c++){if(r===1&&c===1)continue;cut(x+c*t,y+r*t,t,d-1);}}
+  cut(ox,oy,size,Math.min(stage,5));ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.strokeRect(ox,oy,size,size);
+}
+function drawSierpinski(ctx,w,h,stage){
+  ctx.clearRect(0,0,w,h);const mg=20,size=Math.min(w,h)-mg*2,cx=w/2,by=h-mg,ty=by-size*Math.sqrt(3)/2;
+  ctx.beginPath();ctx.moveTo(cx,ty);ctx.lineTo(cx-size/2,by);ctx.lineTo(cx+size/2,by);ctx.closePath();ctx.fillStyle='white';ctx.fill();
+  function tri(ax,ay,bx,by2,cx2,cy2,d){
+    if(d===0){ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by2);ctx.lineTo(cx2,cy2);ctx.closePath();ctx.fillStyle='#3ab55a';ctx.fill();return;}
+    const mx1=(ax+bx)/2,my1=(ay+by2)/2,mx2=(bx+cx2)/2,my2=(by2+cy2)/2,mx3=(ax+cx2)/2,my3=(ay+cy2)/2;
+    tri(ax,ay,mx1,my1,mx3,my3,d-1);tri(mx1,my1,bx,by2,mx2,my2,d-1);tri(mx3,my3,mx2,my2,cx2,cy2,d-1);
+  }
+  tri(cx,ty,cx-size/2,by,cx+size/2,by,stage);
+}
+
+// ============================================================  NEW PATTERN DRAWS
+
+// XFour: 4 corner cells of 3x3 grid
+function drawXFour(ctx, w, h, stage){
+  ctx.clearRect(0,0,w,h);
+  const size=Math.min(w,h)-20, ox=(w-size)/2, oy=(h-size)/2, col='#00aadd';
+  const cells=[[0,0],[2,0],[0,2],[2,2]];
+  function draw(x,y,s,d){
+    if(d===0){ctx.fillStyle=col;ctx.fillRect(x,y,s-1,s-1);return;}
+    const t=s/3;
+    for(const [c,r] of cells) draw(x+c*t,y+r*t,t,d-1);
+  }
+  draw(ox,oy,size,Math.min(stage,6));
+}
+
+// Diamond: center + 4 edge-midpoints in 3x3
+function drawDiamond(ctx, w, h, stage){
+  ctx.clearRect(0,0,w,h);
+  const size=Math.min(w,h)-20, ox=(w-size)/2, oy=(h-size)/2, col='#00aadd';
+  const cells=[[1,0],[0,1],[1,1],[2,1],[1,2]];
+  function draw(x,y,s,d){
+    if(d===0){ctx.fillStyle=col;ctx.fillRect(x,y,s-1,s-1);return;}
+    const t=s/3;
+    for(const [c,r] of cells) draw(x+c*t,y+r*t,t,d-1);
+  }
+  draw(ox,oy,size,Math.min(stage,5));
+}
+
+// BigX: diagonal cells in 3x3 (X shape)
+function drawBigX(ctx, w, h, stage){
+  ctx.clearRect(0,0,w,h);
+  const size=Math.min(w,h)-20, ox=(w-size)/2, oy=(h-size)/2, col='#00aadd';
+  const cells=[[0,0],[2,0],[1,1],[0,2],[2,2]];
+  function draw(x,y,s,d){
+    if(d===0){ctx.fillStyle=col;ctx.fillRect(x,y,s-1,s-1);return;}
+    const t=s/3;
+    for(const [c,r] of cells) draw(x+c*t,y+r*t,t,d-1);
+  }
+  draw(ox,oy,size,Math.min(stage,5));
+}
+
+// Frame: 8 cells around the border of 3x3 (hollow center)
+function drawFrame(ctx, w, h, stage){
+  ctx.clearRect(0,0,w,h);
+  const size=Math.min(w,h)-20, ox=(w-size)/2, oy=(h-size)/2, col='#00aadd';
+  const cells=[[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2]];
+  function draw(x,y,s,d){
+    if(d===0){ctx.fillStyle=col;ctx.fillRect(x,y,s-1,s-1);return;}
+    const t=s/3;
+    for(const [c,r] of cells) draw(x+c*t,y+r*t,t,d-1);
+  }
+  draw(ox,oy,size,Math.min(stage,4));
+}
+
+// Corners: 4 corners + 2 edge midpoints in 3x3
+function drawCorners(ctx, w, h, stage){
+  ctx.clearRect(0,0,w,h);
+  const size=Math.min(w,h)-20, ox=(w-size)/2, oy=(h-size)/2, col='#00aadd';
+  const cells=[[0,0],[2,0],[1,1],[0,2],[2,2],[1,0]];
+  function draw(x,y,s,d){
+    if(d===0){ctx.fillStyle=col;ctx.fillRect(x,y,s-1,s-1);return;}
+    const t=s/3;
+    for(const [c,r] of cells) draw(x+c*t,y+r*t,t,d-1);
+  }
+  draw(ox,oy,size,Math.min(stage,4));
+}
+
+// Grid9: 7 cells in 3x3 (all except 2 diagonal corners)
+function drawGrid9(ctx, w, h, stage){
+  ctx.clearRect(0,0,w,h);
+  const size=Math.min(w,h)-20, ox=(w-size)/2, oy=(h-size)/2, col='#00aadd';
+  const cells=[[0,0],[1,0],[2,0],[0,1],[1,1],[0,2],[1,2]];
+  function draw(x,y,s,d){
+    if(d===0){ctx.fillStyle=col;ctx.fillRect(x,y,s-1,s-1);return;}
+    const t=s/3;
+    for(const [c,r] of cells) draw(x+c*t,y+r*t,t,d-1);
+  }
+  draw(ox,oy,size,Math.min(stage,4));
+}
+
+// ============================================================  BLANK FRACTAL ENGINE
+// Each stroke: { tool, color, fill, width, pts?[], x1?,y1?,x2?,y2?, rot?:radians, cx?,cy? }
+// For shapes with handles: cx,cy = center; rot = rotation angle; x1,y1,x2,y2 = half-extents relative to center BEFORE rotation
+
+// Get bounding box of a stroke (axis-aligned approximation)
+function strokeBBox(s){
+  if(s.tool==='pen'){
+    if(!s.pts||!s.pts.length)return null;
+    let mx=Infinity,MX=-Infinity,my=Infinity,MY=-Infinity;
+    for(const p of s.pts){if(p.x<mx)mx=p.x;if(p.x>MX)MX=p.x;if(p.y<my)my=p.y;if(p.y>MY)MY=p.y;}
+    return{x:mx,y:my,w:MX-mx,h:MY-my,cx:(mx+MX)/2,cy:(my+MY)/2};
+  }
+  if(s.x1===undefined)return null;
+  const x=Math.min(s.x1,s.x2),y=Math.min(s.y1,s.y2),w=Math.abs(s.x2-s.x1),h=Math.abs(s.y2-s.y1);
+  return{x,y,w,h,cx:s.cx!==undefined?s.cx:(x+w/2),cy:s.cy!==undefined?s.cy:(y+h/2)};
+}
+
+// Draw single stroke on ctx
+function drawStrokeOnCtx(ctx, s, sx, sy){
+  sx=sx||1; sy=sy||1;
+  ctx.save();
+  ctx.strokeStyle = s.color || '#222';
+  ctx.lineWidth   = Math.max(.5, (s.width||2) * Math.min(sx,sy));
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  const hasFill = s.fill && s.fill !== 'none';
+
+  if(s.tool==='pen'){
+    if(!s.pts||s.pts.length<2){ctx.restore();return;}
+    ctx.beginPath();
+    ctx.moveTo(s.pts[0].x*sx, s.pts[0].y*sy);
+    for(let i=1;i<s.pts.length;i++) ctx.lineTo(s.pts[i].x*sx, s.pts[i].y*sy);
+    ctx.stroke();
+  } else {
+    const cx = (s.cx!==undefined ? s.cx : (s.x1+s.x2)/2) * sx;
+    const cy = (s.cy!==undefined ? s.cy : (s.y1+s.y2)/2) * sy;
+    const rot = s.rot || 0;
+    const hw  = Math.abs(s.x2-s.x1)/2 * sx;
+    const hh  = Math.abs(s.y2-s.y1)/2 * sy;
+
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+
+    if(s.tool==='line'){
+      ctx.beginPath();
+      ctx.moveTo(-hw*Math.sign(s.x2-s.x1||1), -hh*Math.sign(s.y2-s.y1||1));
+      ctx.lineTo( hw*Math.sign(s.x2-s.x1||1),  hh*Math.sign(s.y2-s.y1||1));
+      ctx.stroke();
+    } else if(s.tool==='rect'){
+      if(hasFill){
+        ctx.fillStyle = s.fill;
+        ctx.fillRect(-hw, -hh, hw*2, hh*2);
+      }
+      ctx.strokeRect(-hw, -hh, hw*2, hh*2);
+    } else if(s.tool==='triangle'){
+      ctx.beginPath();
+      ctx.moveTo(0, -hh); ctx.lineTo(-hw, hh); ctx.lineTo(hw, hh);
+      ctx.closePath();
+      if(hasFill){ ctx.fillStyle = s.fill; ctx.fill(); }
+      ctx.stroke();
+    } else if(s.tool==='circle'){
+      ctx.beginPath();
+      ctx.ellipse(0, 0, Math.max(1,hw), Math.max(1,hh), 0, 0, Math.PI*2);
+      if(hasFill){ ctx.fillStyle = s.fill; ctx.fill(); }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function replayStrokes(ctx, strokes, srcW, srcH, dstW, dstH, alpha){
+  const sx=dstW/srcW, sy=dstH/srcH;
+  ctx.save();ctx.globalAlpha=alpha!==undefined?alpha:1;
+  for(const s of strokes) drawStrokeOnCtx(ctx,s,sx,sy);
+  ctx.restore();
+}
+
+// ---- Selection hit-test ----
+function hitTest(s, px, py){
+  const bb=strokeBBox(s);
+  if(!bb)return false;
+  const rot=s.rot||0;
+  if(rot!==0&&s.tool!=='pen'){
+    // transform px,py into local space
+    const lx=Math.cos(-rot)*(px-bb.cx)-Math.sin(-rot)*(py-bb.cy);
+    const ly=Math.sin(-rot)*(px-bb.cx)+Math.cos(-rot)*(py-bb.cy);
+    const hw=bb.w/2+8,hh=bb.h/2+8;
+    return lx>=-hw&&lx<=hw&&ly>=-hh&&ly<=hh;
+  }
+  return px>=bb.x-8&&px<=bb.x+bb.w+8&&py>=bb.y-8&&py<=bb.y+bb.h+8;
+}
+
+// Get handle positions for selected stroke { move, nw, ne, se, sw, rot }
+function getHandles(s){
+  const bb=strokeBBox(s);
+  if(!bb)return null;
+  const cx=bb.cx,cy=bb.cy,hw=bb.w/2,hh=bb.h/2;
+  const rot=s.rot||0;
+  const tr=(lx,ly)=>({
+    x:cx+Math.cos(rot)*lx-Math.sin(rot)*ly,
+    y:cy+Math.sin(rot)*lx+Math.cos(rot)*ly
+  });
+  return {
+    nw:tr(-hw,-hh), ne:tr(hw,-hh), se:tr(hw,hh), sw:tr(-hw,hh),
+    rot:tr(0,-hh-22),
+    cx,cy
+  };
+}
+
+function handleHit(h, px, py){
+  if(!h)return null;
+  for(const k of ['rot','nw','ne','se','sw']){
+    const p=h[k];
+    if(Math.hypot(px-p.x,py-p.y)<=HANDLE_R+2)return k;
+  }
+  return null;
+}
+
+// Normalize stroke so cx,cy,rot are always stored
+function normalizeStroke(s){
+  if(s.tool==='pen')return;
+  if(s.cx===undefined){
+    s.cx=(s.x1+s.x2)/2;
+    s.cy=(s.y1+s.y2)/2;
+  }
+  if(s.rot===undefined)s.rot=0;
+  // Ensure x1,y1 = left/top corner and x2,y2 = right/bottom (relative extents stored as cx±hw)
+  const hw=Math.abs(s.x2-s.x1)/2, hh=Math.abs(s.y2-s.y1)/2;
+  s.x1=s.cx-hw; s.y1=s.cy-hh;
+  s.x2=s.cx+hw; s.y2=s.cy+hh;
+}
+
+// ---- Draw canvas rendering ----
+function redrawDrawCanvas(){
+  const dc=document.getElementById('draw-canvas');
+  const ctx=dc.getContext('2d');
+  ctx.clearRect(0,0,dc.width,dc.height);
+
+  // Update transform hint if in next mode
+  const hint=document.getElementById('transform-hint');
+  if(hint&&editTarget==='next'){
+    if(drawTool==='select'){
+      hint.textContent = selectedIdx>=0 ? '🔵 이동  📐 모서리=크기  🟠 회전' : 'Click shape to select';
+    } else {
+      hint.textContent='Drag to draw';
+    }
+  }
+
+  // If editing 'next', draw initial strokes as ghost reference background
+  if(editTarget==='next' && customStrokes.initial.length>0){
+    ctx.save();
+    ctx.globalAlpha=0.05;
+    for(const s of customStrokes.initial) drawStrokeOnCtx(ctx,s);
+    ctx.restore();
+  }
+
+  // Draw current target's strokes
+  const strokes=customStrokes[editTarget];
+  for(let i=0;i<strokes.length;i++) drawStrokeOnCtx(ctx,strokes[i]);
+
+  // Draw selection handles (when select tool is active)
+  if(selectedIdx>=0&&selectedIdx<strokes.length&&drawTool==='select'){
+    const s=strokes[selectedIdx];
+    const h=getHandles(s);
+    const bb=strokeBBox(s);
+    if(h&&bb){
+      ctx.save();
+      const rot=s.rot||0;
+
+      // Dashed bounding box
+      ctx.save();
+      ctx.translate(h.cx,h.cy);ctx.rotate(rot);
+      ctx.strokeStyle='#0088ff';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);
+      ctx.strokeRect(-bb.w/2,-bb.h/2,bb.w,bb.h);
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Corner handles (blue)
+      const drawH=(p,color)=>{
+        ctx.beginPath();ctx.arc(p.x,p.y,HANDLE_R,0,Math.PI*2);
+        ctx.fillStyle=color;ctx.fill();
+        ctx.strokeStyle='white';ctx.lineWidth=1.5;ctx.stroke();
+      };
+      drawH(h.nw,'#0088ff');drawH(h.ne,'#0088ff');
+      drawH(h.se,'#0088ff');drawH(h.sw,'#0088ff');
+
+      // Rotate handle (orange) + connecting line
+      const topCenter={
+        x:h.cx+Math.cos(rot)*0-Math.sin(rot)*(-bb.h/2),
+        y:h.cy+Math.sin(rot)*0+Math.cos(rot)*(-bb.h/2)
+      };
+      ctx.beginPath();ctx.moveTo(topCenter.x,topCenter.y);ctx.lineTo(h.rot.x,h.rot.y);
+      ctx.strokeStyle='#ff8800';ctx.lineWidth=1.5;ctx.stroke();
+      drawH(h.rot,'#ff8800');
+
+      ctx.restore();
+    }
+  }
+}
+
+// ============================================================  BLANK FRACTAL DRAW (main)
+function getSegments(strokes){
+  const segs=[];
+  for(const s of strokes){
+    const bb=strokeBBox(s); if(!bb)continue;
+    const rot=s.rot||0;
+    const hw=bb.w/2,hh=bb.h/2,cx=bb.cx,cy=bb.cy;
+    const tr=(lx,ly)=>({x:cx+Math.cos(rot)*lx-Math.sin(rot)*ly,y:cy+Math.sin(rot)*lx+Math.cos(rot)*ly});
+    if(s.tool==='pen'&&s.pts&&s.pts.length>=2){
+      for(let i=0;i<s.pts.length-1;i++) segs.push({x1:s.pts[i].x,y1:s.pts[i].y,x2:s.pts[i+1].x,y2:s.pts[i+1].y,color:s.color,width:s.width});
+    } else if(s.tool==='line'){
+      const a=tr(-hw,-hh),b=tr(hw,hh);segs.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,color:s.color,width:s.width});
+    } else if(s.tool==='rect'){
+      const p=[tr(-hw,-hh),tr(hw,-hh),tr(hw,hh),tr(-hw,hh)];
+      for(let i=0;i<4;i++) segs.push({x1:p[i].x,y1:p[i].y,x2:p[(i+1)%4].x,y2:p[(i+1)%4].y,color:s.color,width:s.width});
+    } else if(s.tool==='triangle'){
+      const p=[tr(0,-hh),tr(-hw,hh),tr(hw,hh)];
+      for(let i=0;i<3;i++) segs.push({x1:p[i].x,y1:p[i].y,x2:p[(i+1)%3].x,y2:p[(i+1)%3].y,color:s.color,width:s.width});
+    }
+  }
+  return segs;
+}
+
+function normalizeNextStrokes(strokes){
+  const pts=[];
+  const pushPts=(s)=>{
+    if(s.tool==='pen'&&s.pts)s.pts.forEach(p=>pts.push(p));
+    else{const bb=strokeBBox(s);if(bb){pts.push({x:bb.x,y:bb.y});pts.push({x:bb.x+bb.w,y:bb.y+bb.h});}}
+  };
+  strokes.forEach(pushPts);
+  if(!pts.length)return[];
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  pts.forEach(p=>{if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;});
+  const rw=maxX-minX||1,rh=maxY-minY||1;
+  return strokes.map(s=>{
+    const n={...s};
+    if(s.pts)n.pts=s.pts.map(p=>({x:(p.x-minX)/rw,y:(p.y-minY)/rh}));
+    if(s.x1!==undefined){n.x1=(s.x1-minX)/rw;n.y1=(s.y1-minY)/rh;n.x2=(s.x2-minX)/rw;n.y2=(s.y2-minY)/rh;if(s.cx!==undefined){n.cx=(s.cx-minX)/rw;n.cy=(s.cy-minY)/rh;}}
+    return n;
+  });
+}
+
+// 도형을 선분(segment)으로 분해 – initial의 뼈대를 구하는 데만 사용
+function getSegments(strokes){
+  const segs=[];
+  for(const s of strokes){
+    const bb=strokeBBox(s); if(!bb)continue;
+    const rot=s.rot||0;
+    const hw=bb.w/2,hh=bb.h/2,cx=bb.cx,cy=bb.cy;
+    const tr=(lx,ly)=>({x:cx+Math.cos(rot)*lx-Math.sin(rot)*ly,y:cy+Math.sin(rot)*lx+Math.cos(rot)*ly});
+    if(s.tool==='pen'&&s.pts&&s.pts.length>=2){
+      for(let i=0;i<s.pts.length-1;i++) segs.push({x1:s.pts[i].x,y1:s.pts[i].y,x2:s.pts[i+1].x,y2:s.pts[i+1].y,color:s.color,width:s.width,fill:s.fill,tool:s.tool});
+    } else if(s.tool==='line'){
+      const a=tr(-hw,-hh),b=tr(hw,hh);segs.push({x1:a.x,y1:a.y,x2:b.x,y2:b.y,color:s.color,width:s.width,fill:'none',tool:'line'});
+    } else {
+      // rect, triangle, circle → 바운딩박스 기준 세그먼트 (배치 위치 파악용)
+      segs.push({x1:bb.x,y1:bb.y,x2:bb.x+bb.w,y2:bb.y+bb.h,color:s.color,width:s.width,fill:s.fill,tool:s.tool,_shape:s});
+    }
+  }
+  return segs;
+}
+
+// Next 도형들을 하나의 segment 위에 배치 (도형 원형 보존)
+function mapNextOnSegment(normStrokes, seg){
+  const dx=seg.x2-seg.x1, dy=seg.y2-seg.y1, len=Math.sqrt(dx*dx+dy*dy);
+  if(len<.001)return[];
+  // 정규화 좌표 (0~1) → 실제 segment 좌표계로 변환
+  const tr=(nx,ny)=>({x:seg.x1+nx*dx-ny*dy, y:seg.y1+nx*dy+ny*dx});
+  return normStrokes.map(s=>{
+    const n=JSON.parse(JSON.stringify(s));
+    if(s.pts){
+      n.pts=s.pts.map(p=>tr(p.x,p.y));
+    } else if(s.x1!==undefined){
+      // 중심점과 반폭·반높이를 변환
+      const pc=tr(s.cx!==undefined?s.cx:(s.x1+s.x2)/2, s.cy!==undefined?s.cy:(s.y1+s.y2)/2);
+      // 반폭: 정규화 공간에서의 hw를 실제 스케일로
+      const hw=(s.x2-s.x1)/2, hh=(s.y2-s.y1)/2;
+      const scale=Math.sqrt(dx*dx+dy*dy); // =len (정규화 공간이 0~1이므로)
+      const angle=Math.atan2(dy,dx);
+      n.cx=pc.x; n.cy=pc.y;
+      // 실제 폭/높이 = 정규화 폭 * len
+      const nw=hw*2*len, nh=hh*2*len;
+      n.x1=pc.x-nw/2; n.y1=pc.y-nh/2;
+      n.x2=pc.x+nw/2; n.y2=pc.y+nh/2;
+      // 원래 회전 + segment 방향 회전
+      n.rot=(s.rot||0)+angle;
+    }
+    return n;
+  });
+}
+
+function buildBlankFractal(stage){
+  if(!customStrokes.initial.length)return[];
+  const normNext=normalizeNextStrokes(customStrokes.next);
+  const hasNext=normNext.length>0;
+
+  // stage 0: initial 그대로
+  if(stage===0) return customStrokes.initial;
+
+  // initial의 각 도형을 세그먼트로 분해해서 배치 기준점으로 사용
+  let currentShapes = customStrokes.initial; // 도형 배열 (shape objects)
+
+  for(let i=0;i<stage;i++){
+    if(!hasNext) break;
+    const next=[];
+    for(const shape of currentShapes){
+      // 이 shape의 바운딩박스를 기준 segment로 삼아 Next 도형들을 배치
+      const segs=getSegments([shape]);
+      for(const seg of segs){
+        const mapped=mapNextOnSegment(normNext, seg);
+        next.push(...mapped);
+        if(next.length>20000) break;
+      }
+      if(next.length>20000) break;
+    }
+    currentShapes=next;
+    if(currentShapes.length>20000) break;
+  }
+  return currentShapes;
+}
+
+function drawBlankFractal(ctx,w,h,stage){
+  ctx.clearRect(0,0,w,h);
+  if(!customStrokes.initial.length){
+    ctx.fillStyle='#bbb';ctx.font='14px Arial';ctx.textAlign='center';
+    ctx.fillText('Draw Initial and Next shapes',w/2,h/2-10);
+    ctx.fillText('Then press + to advance stages',w/2,h/2+10);
+    return;
+  }
+  const strokes=buildBlankFractal(stage);
+  document.getElementById('warn-msg').style.display=strokes.length>15000?'block':'none';
+  replayStrokes(ctx,strokes,460,320,w,h);
+}
+
+// ============================================================  ICONS
+function drawIcons(){
+  const col='#00aadd';
+
+  // LShape icon
+  { const c=document.getElementById('icon-lshape'),ctx=c.getContext('2d');
+    ctx.clearRect(0,0,58,58); drawLShape(ctx,58,58,2); }
+  // Plus icon
+  { const c=document.getElementById('icon-plus'),ctx=c.getContext('2d');
+    ctx.clearRect(0,0,58,58); drawPlus(ctx,58,58,2); }
+  // Cross icon
+  { const c=document.getElementById('icon-cross'),ctx=c.getContext('2d');
+    ctx.clearRect(0,0,58,58); drawCross(ctx,58,58,1); }
+  // CheckerX icon
+  { const c=document.getElementById('icon-checkerx'),ctx=c.getContext('2d');
+    ctx.clearRect(0,0,58,58); drawCheckerX(ctx,58,58,1); }
+  // LChecker icon
+  { const c=document.getElementById('icon-lchecker'),ctx=c.getContext('2d');
+    ctx.clearRect(0,0,58,58); drawLChecker(ctx,58,58,1); }
+
+  // Koch
+  { const c=document.getElementById('icon-koch'),ctx=c.getContext('2d'); ctx.clearRect(0,0,60,60);
+    ctx.strokeStyle='#444';ctx.lineWidth=1.6;
+    const cx=30,cy=33,r=21,pts=[];
+    for(let i=0;i<3;i++){const a=-Math.PI/2+i*2*Math.PI/3;pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}
+    function ks1(x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,ax=x1+dx/3,ay=y1+dy/3,bx=x1+2*dx/3,by=y1+2*dy/3;const mx=(ax+bx)/2,my=(ay+by)/2,len=Math.sqrt((bx-ax)**2+(by-ay)**2);const nx=-(by-ay)/len,ny=(bx-ax)/len,h2=len*Math.sqrt(3)/2;ctx.lineTo(ax,ay);ctx.lineTo(mx+nx*h2,my+ny*h2);ctx.lineTo(bx,by);ctx.lineTo(x2,y2);}
+    ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=0;i<3;i++)ks1(pts[i][0],pts[i][1],pts[(i+1)%3][0],pts[(i+1)%3][1]);ctx.closePath();ctx.stroke(); }
+  // Tree
+  { const c=document.getElementById('icon-tree'),ctx=c.getContext('2d'); ctx.clearRect(0,0,60,60);ctx.strokeStyle='#8B4513';ctx.lineWidth=1.2;
+    function b(x,y,a,l,d){if(d<0||l<2)return;const x2=x+Math.cos(a)*l,y2=y-Math.sin(a)*l;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();b(x2,y2,a-.5,l*.65,d-1);b(x2,y2,a+.5,l*.65,d-1);}
+    b(30,58,Math.PI/2,18,4); }
+  // Carpet
+  { const c=document.getElementById('icon-carpet'),ctx=c.getContext('2d'); ctx.clearRect(0,0,60,60);ctx.fillStyle='#111';ctx.fillRect(2,2,56,56);
+    function cut(x,y,s,d){if(d<=0||s<.5)return;const t=s/3;ctx.fillStyle='white';ctx.fillRect(x+t,y+t,t,t);for(let r=0;r<3;r++)for(let co=0;co<3;co++){if(r===1&&co===1)continue;cut(x+co*t,y+r*t,t,d-1);}}
+    cut(2,2,56,2);ctx.strokeStyle='#555';ctx.lineWidth=1;ctx.strokeRect(2,2,56,56); }
+  // Sierpinski
+  { const c=document.getElementById('icon-sierpinski'),ctx=c.getContext('2d'); ctx.clearRect(0,0,60,60);
+    ctx.beginPath();ctx.moveTo(30,4);ctx.lineTo(4,56);ctx.lineTo(56,56);ctx.closePath();ctx.fillStyle='white';ctx.fill();
+    function tri(ax,ay,bx,by,cx2,cy,d){if(d===0){ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.lineTo(cx2,cy);ctx.closePath();ctx.fillStyle='#3ab55a';ctx.fill();return;}const mx1=(ax+bx)/2,my1=(ay+by)/2,mx2=(bx+cx2)/2,my2=(by+cy)/2,mx3=(ax+cx2)/2,my3=(ay+cy)/2;tri(ax,ay,mx1,my1,mx3,my3,d-1);tri(mx1,my1,bx,by,mx2,my2,d-1);tri(mx3,my3,mx2,my2,cx2,cy,d-1);}
+    tri(30,4,4,56,56,56,3); }
+  // Blank
+  { const c=document.getElementById('icon-blank'),ctx=c.getContext('2d'); ctx.clearRect(0,0,60,60);
+    ctx.fillStyle='white';ctx.fillRect(4,4,52,52);ctx.strokeStyle='#ccc';ctx.lineWidth=1;ctx.strokeRect(4,4,52,52);
+    ctx.save();ctx.translate(30,30);ctx.rotate(-Math.PI/4);ctx.fillStyle='#f90';ctx.fillRect(-4,-20,8,28);ctx.fillStyle='#555';ctx.fillRect(-4,-24,8,4);ctx.fillStyle='#fdd';ctx.beginPath();ctx.moveTo(-4,8);ctx.lineTo(4,8);ctx.lineTo(0,16);ctx.closePath();ctx.fill();ctx.fillStyle='#e55';ctx.fillRect(-4,4,8,4);ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.strokeRect(-4,-24,8,28);ctx.beginPath();ctx.moveTo(-4,8);ctx.lineTo(4,8);ctx.lineTo(0,16);ctx.closePath();ctx.stroke();ctx.restore(); }
+  // XFour
+  { const c=document.getElementById('icon-xfour'),ctx=c.getContext('2d'); ctx.clearRect(0,0,58,58); drawXFour(ctx,58,58,2); }
+  // Diamond
+  { const c=document.getElementById('icon-diamond'),ctx=c.getContext('2d'); ctx.clearRect(0,0,58,58); drawDiamond(ctx,58,58,2); }
+  // BigX
+  { const c=document.getElementById('icon-bigx'),ctx=c.getContext('2d'); ctx.clearRect(0,0,58,58); drawBigX(ctx,58,58,2); }
+  // Frame
+  { const c=document.getElementById('icon-frame'),ctx=c.getContext('2d'); ctx.clearRect(0,0,58,58); drawFrame(ctx,58,58,2); }
+  // Corners
+  { const c=document.getElementById('icon-corners'),ctx=c.getContext('2d'); ctx.clearRect(0,0,58,58); drawCorners(ctx,58,58,2); }
+  // Grid9
+  { const c=document.getElementById('icon-grid9'),ctx=c.getContext('2d'); ctx.clearRect(0,0,58,58); drawGrid9(ctx,58,58,2); }
+}
+
+
+// ============================================================  TABLE / PREVIEWS / MAIN
+function updateTable(){
+  const frac=fractals[currentFractal],isBlank=currentFractal==='blank';
+  document.getElementById('col2-hdr').innerHTML=frac.col2;
+  document.getElementById('col3-hdr').innerHTML=frac.col3;
+  const tbody=document.getElementById('table-body');tbody.innerHTML='';
+  const stg=isBlank?blankStage:currentStage;
+  const show=Math.min(stg+4,isBlank?8:MAX_STAGE);
+  for(let s=0;s<=show;s++){
+    const st=frac.getStats(s);const tr=document.createElement('tr');if(s===stg)tr.className='current';
+    tr.innerHTML=`<td>${s}</td><td>${st.col2}</td><td>${st.col3}</td>`;tbody.appendChild(tr);
+  }
+}
+function refreshBlankPreviews(){
+  const now=document.getElementById('prev-now'),nctx=now.getContext('2d');nctx.clearRect(0,0,now.width,now.height);
+  drawBlankFractal(nctx,now.width,now.height,blankStage);
+  const nxt=document.getElementById('prev-next'),nx=nxt.getContext('2d');nx.clearRect(0,0,nxt.width,nxt.height);
+  if(customStrokes.next.length)replayStrokes(nx,customStrokes.next,460,320,nxt.width,nxt.height);
+  else{nx.fillStyle='#bbb';nx.font='10px Arial';nx.textAlign='center';nx.fillText('Draw Next shape',65,48);}
+  const ini=document.getElementById('prev-initial'),ic=ini.getContext('2d');ic.clearRect(0,0,ini.width,ini.height);
+  if(customStrokes.initial.length)replayStrokes(ic,customStrokes.initial,460,320,ini.width,ini.height);
+  else{ic.fillStyle='#bbb';ic.font='10px Arial';ic.textAlign='center';ic.fillText('Draw Initial shape',65,48);}
+}
+function updatePreviews(){
+  if(currentFractal==='blank'){refreshBlankPreviews();return;}
+  const frac=fractals[currentFractal];
+  [['prev-now',currentStage],['prev-next',currentStage+1],['prev-initial',0]].forEach(([id,s])=>{
+    const c=document.getElementById(id),ctx=c.getContext('2d');frac.draw(ctx,c.width,c.height,Math.max(0,Math.min(s,MAX_STAGE)));
+  });
+}
+function drawMain(){
+  const canvas=document.getElementById('main-canvas'),ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(currentFractal==='blank'){
+    ctx.save();ctx.scale(zoom,zoom);drawBlankFractal(ctx,canvas.width/zoom,canvas.height/zoom,blankStage);ctx.restore();
+    return;
+  }
+  document.getElementById('warn-msg').style.display='none';
+  ctx.save();ctx.scale(zoom,zoom);fractals[currentFractal].draw(ctx,canvas.width/zoom,canvas.height/zoom,currentStage);ctx.restore();
+  document.getElementById('warn-msg').style.display=currentStage>=7?'block':'none';
+}
+
+// ============================================================  BLANK MODE UI
+function setEditTarget(tgt){
+  editTarget=tgt;
+  selectedIdx=-1;
+  document.getElementById('del-btn').style.display='none';
+
+  document.querySelectorAll('.edit-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('etab-'+tgt).classList.add('active');
+  ['initial','next'].forEach(s=>{
+    document.getElementById('panel-'+s).classList.toggle('editing',s===tgt);
+  });
+  document.getElementById('hint-'+tgt).textContent='Editing...';
+  const other=tgt==='initial'?'next':'initial';
+  document.getElementById('hint-'+other).textContent='Edit';
+
+  const ttb=document.getElementById('transform-toolbar');
+  if(tgt==='next'){
+    ttb.classList.add('visible');
+    setNextTool('select');
+  } else {
+    ttb.classList.remove('visible');
+    setDrawTool('pen');
+  }
+
+  redrawDrawCanvas();
+  refreshBlankPreviews();
+}
+
+// Next 탭 전용 도구 전환
+function setNextTool(t){
+  document.querySelectorAll('.ttb[id^="ttool-"]').forEach(b=>b.classList.remove('active'));
+  const btn=document.getElementById('ttool-'+t);
+  if(btn) btn.classList.add('active');
+  if(t==='select'){
+    setDrawTool('select');
+    document.getElementById('transform-hint').textContent='Click shape: move/resize/rotate';
+  } else {
+    setDrawTool(t);
+    document.getElementById('transform-hint').textContent='Drag to draw';
+    selectedIdx=-1;
+    redrawDrawCanvas();
+  }
+}
+
+// 선택된 도형 이동 (픽셀 단위 nudge)
+function nudgeSelected(dx, dy){
+  if(selectedIdx<0||editTarget!=='next')return;
+  const s=customStrokes[editTarget][selectedIdx];
+  if(!s)return;
+  normalizeStroke(s);
+  s.cx+=dx; s.cy+=dy; s.x1+=dx; s.y1+=dy; s.x2+=dx; s.y2+=dy;
+  if(s.pts) s.pts=s.pts.map(p=>({x:p.x+dx,y:p.y+dy}));
+  redrawDrawCanvas();refreshBlankPreviews();drawMain();
+}
+
+// 선택된 도형 크기 조절
+function scaleSelected(factor){
+  if(selectedIdx<0||editTarget!=='next')return;
+  const s=customStrokes[editTarget][selectedIdx];
+  if(!s)return;
+  normalizeStroke(s);
+  const cx=s.cx, cy=s.cy;
+  const hw=Math.abs(s.x2-s.x1)/2*factor;
+  const hh=Math.abs(s.y2-s.y1)/2*factor;
+  s.x1=cx-hw; s.y1=cy-hh; s.x2=cx+hw; s.y2=cy+hh;
+  if(s.pts){
+    const pcx=s.pts.reduce((a,p)=>a+p.x,0)/s.pts.length;
+    const pcy=s.pts.reduce((a,p)=>a+p.y,0)/s.pts.length;
+    s.pts=s.pts.map(p=>({x:pcx+(p.x-pcx)*factor,y:pcy+(p.y-pcy)*factor}));
+  }
+  redrawDrawCanvas();refreshBlankPreviews();drawMain();
+}
+
+// 선택된 도형 회전 (도 단위)
+function rotateSelected(deg){
+  if(selectedIdx<0||editTarget!=='next')return;
+  const s=customStrokes[editTarget][selectedIdx];
+  if(!s)return;
+  normalizeStroke(s);
+  s.rot=(s.rot||0)+deg*Math.PI/180;
+  redrawDrawCanvas();refreshBlankPreviews();drawMain();
+}
+
+// 선택된 도형 클립보드에 복사 (Ctrl+C)
+function copyToClipboard(){
+  if(selectedIdx<0)return;
+  clipboard=JSON.parse(JSON.stringify(customStrokes[editTarget][selectedIdx]));
+  // 피드백
+  showHint('Copied (Ctrl+V to paste)');
+}
+
+// 클립보드에서 붙여넣기 (Ctrl+V)
+function pasteFromClipboard(){
+  if(!clipboard)return;
+  saveUndo();
+  const copy=JSON.parse(JSON.stringify(clipboard));
+  // 20px 오프셋
+  const dx=20, dy=20;
+  if(copy.cx!==undefined){copy.cx+=dx;copy.cy+=dy;}
+  if(copy.x1!==undefined){copy.x1+=dx;copy.x2+=dx;copy.y1+=dy;copy.y2+=dy;}
+  if(copy.pts) copy.pts=copy.pts.map(p=>({x:p.x+dx,y:p.y+dy}));
+  // 다음 붙여넣기는 또 오프셋되도록 clipboard도 이동
+  clipboard=JSON.parse(JSON.stringify(copy));
+  customStrokes[editTarget].push(copy);
+  selectedIdx=customStrokes[editTarget].length-1;
+  document.getElementById('del-btn').style.display='';
+  setDrawTool('select');
+  redrawDrawCanvas();refreshBlankPreviews();drawMain();
+  showHint('Pasted!');
+}
+
+// 힌트 메시지 표시 헬퍼
+function showHint(msg, duration=2000){
+  const hint=document.getElementById('transform-hint');
+  if(!hint)return;
+  hint.textContent=msg;
+  clearTimeout(hint._timer);
+  hint._timer=setTimeout(()=>{
+    if(drawTool==='select')
+      hint.textContent=selectedIdx>=0?'🔵 이동  📐 모서리=크기  🟠 회전':'Click shape to select';
+    else hint.textContent='Drag to draw';
+  },duration);
+}
+
+// 선택된 도형 복사 (툴바 버튼용 - 이전 copySelected 대체)
+function copySelected(){
+  copyToClipboard();
+  if(clipboard) pasteFromClipboard();
+}
+
+// Initial 도형 전체를 Next로 복사
+function copyInitialToNext(){
+  if(!customStrokes.initial.length){
+    const hint=document.getElementById('transform-hint');
+    hint.textContent='No shapes in Initial';
+    setTimeout(()=>{hint.textContent='Click shape to select';},1800);
+    return;
+  }
+  const copies=JSON.parse(JSON.stringify(customStrokes.initial));
+  saveUndo();
+  // 약간 오프셋해서 구분되게
+  copies.forEach(copy=>{
+    const dx=15, dy=15;
+    if(copy.cx!==undefined){copy.cx+=dx;copy.cy+=dy;}
+    if(copy.x1!==undefined){copy.x1+=dx;copy.x2+=dx;copy.y1+=dy;copy.y2+=dy;}
+    if(copy.pts) copy.pts=copy.pts.map(p=>({x:p.x+dx,y:p.y+dy}));
+    customStrokes['next'].push(copy);
+  });
+  selectedIdx=-1;
+  redrawDrawCanvas();refreshBlankPreviews();drawMain();
+  const hint=document.getElementById('transform-hint');
+  hint.textContent=`✅ Initial ${copies.length}개 복사됨`;
+  setTimeout(()=>{hint.textContent='Click shape to select';},2000);
+}
+function blankPanelClick(tgt){if(currentFractal==='blank')setEditTarget(tgt);}
+function clearEditCanvas(){
+  customStrokes[editTarget]=[];selectedIdx=-1;blankStage=0;
+  redrawDrawCanvas();refreshBlankPreviews();drawMain();updateTable();
+}
+function deleteSelected(){
+  if(selectedIdx<0)return;
+  saveUndo();
+  customStrokes[editTarget].splice(selectedIdx,1);
+  selectedIdx=-1;
+  document.getElementById('del-btn').style.display='none';
+  redrawDrawCanvas();refreshBlankPreviews();drawMain();
+}
+
+// ============================================================  DRAW CANVAS INPUT
+function setupDrawCanvas(){
+  const dc=document.getElementById('draw-canvas');
+  const ctx=dc.getContext('2d');
+
+  function pos(e){
+    const r=dc.getBoundingClientRect();
+    if(e.touches)return{x:e.touches[0].clientX-r.left,y:e.touches[0].clientY-r.top};
+    return{x:e.clientX-r.left,y:e.clientY-r.top};
+  }
+
+  function updateCursor(p){
+    if(drawTool==='eraser'){
+      // 개체 위에서는 삭제 커서, 빈 곳은 기본
+      const strokes=customStrokes[editTarget];
+      for(let i=strokes.length-1;i>=0;i--){
+        if(hitTest(strokes[i],p.x,p.y)){dc.style.cursor='not-allowed';return;}
+      }
+      dc.style.cursor='cell';return;
+    }
+    if(drawTool!=='select'){dc.style.cursor='crosshair';return;}
+    const strokes=customStrokes[editTarget];
+    if(selectedIdx>=0&&selectedIdx<strokes.length){
+      const h=getHandles(strokes[selectedIdx]);
+      const hk=handleHit(h,p.x,p.y);
+      if(hk==='rot'){dc.style.cursor='crosshair';return;}
+      if(hk){dc.style.cursor='nwse-resize';return;}
+    }
+    // Check if hovering any stroke
+    for(let i=strokes.length-1;i>=0;i--){if(hitTest(strokes[i],p.x,p.y)){dc.style.cursor='move';return;}}
+    dc.style.cursor='default';
+  }
+
+  function start(e){
+    if(currentFractal!=='blank')return;
+    e.preventDefault();
+    const p=pos(e);
+
+    if(drawTool==='select'){
+      const strokes=customStrokes[editTarget];
+      // Check handle hit on selected
+      if(selectedIdx>=0){
+        const h=getHandles(strokes[selectedIdx]);
+        const hk=handleHit(h,p.x,p.y);
+        if(hk){
+          isDrawing=true;dragMode=hk;dragOriginX=p.x;dragOriginY=p.y;
+          origStroke=JSON.parse(JSON.stringify(strokes[selectedIdx]));
+          return;
+        }
+      }
+      // Check click on any stroke
+      for(let i=strokes.length-1;i>=0;i--){
+        if(hitTest(strokes[i],p.x,p.y)){
+          selectedIdx=i;isDrawing=true;dragMode='move';dragOriginX=p.x;dragOriginY=p.y;
+          origStroke=JSON.parse(JSON.stringify(strokes[i]));
+          document.getElementById('del-btn').style.display='';
+          redrawDrawCanvas();return;
+        }
+      }
+      selectedIdx=-1;document.getElementById('del-btn').style.display='none';
+      redrawDrawCanvas();return;
+    }
+
+    // Eraser: click on object to delete it
+    if(drawTool==='eraser'){
+      const strokes=customStrokes[editTarget];
+      for(let i=strokes.length-1;i>=0;i--){
+        if(hitTest(strokes[i],p.x,p.y)){
+          saveUndo();
+          strokes.splice(i,1);
+          if(selectedIdx===i) selectedIdx=-1;
+          else if(selectedIdx>i) selectedIdx--;
+          redrawDrawCanvas();refreshBlankPreviews();drawMain();
+          return;
+        }
+      }
+      return;
+    }
+
+    // Drawing mode
+    isDrawing=true;drawStartX=p.x;drawStartY=p.y;
+    ctx.strokeStyle=drawColor;ctx.lineWidth=drawStroke;ctx.lineCap='round';ctx.lineJoin='round';
+    if(drawTool==='pen'){
+      currentPenStroke={tool:'pen',color:drawColor,fill:fillColor,width:drawStroke,pts:[{x:p.x,y:p.y}]};
+      // Redraw first (includes ghost), then begin pen path on top
+      redrawDrawCanvas();
+      ctx.strokeStyle=drawColor;ctx.lineWidth=drawStroke;ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.beginPath();ctx.moveTo(p.x,p.y);
+    } else if(drawTool==='eraser'){
+      // nothing
+    } else {
+      // Capture current canvas (including ghost) as snap base
+      redrawDrawCanvas();
+      drawSnap=ctx.getImageData(0,0,dc.width,dc.height);
+    }
+  }
+
+  function move(e){
+    if(!isDrawing&&(drawTool==='select'||drawTool==='eraser')){const p=pos(e);updateCursor(p);return;}
+    if(!isDrawing)return;
+    e.preventDefault();
+    const p=pos(e);
+
+    if(drawTool==='select'&&dragMode){
+      const s=customStrokes[editTarget][selectedIdx];
+      const os=origStroke;
+      const ddx=p.x-dragOriginX,ddy=p.y-dragOriginY;
+      if(dragMode==='move'){
+        s.cx=os.cx+ddx;s.cy=os.cy+ddy;
+        s.x1=os.x1+ddx;s.y1=os.y1+ddy;s.x2=os.x2+ddx;s.y2=os.y2+ddy;
+      } else if(dragMode==='rot'){
+        const ang=Math.atan2(p.y-os.cy,p.x-os.cx);
+        const origAng=Math.atan2(dragOriginY-os.cy,dragOriginX-os.cx);
+        s.rot=(os.rot||0)+(ang-origAng);
+      } else {
+        // resize corner
+        const rot=s.rot||0;
+        const cx=os.cx,cy=os.cy;
+        // local coordinates of drag point
+        const lx=Math.cos(-rot)*(p.x-cx)-Math.sin(-rot)*(p.y-cy);
+        const ly=Math.sin(-rot)*(p.x-cx)+Math.cos(-rot)*(p.y-cy);
+        const ohw=Math.abs(os.x2-os.x1)/2,ohh=Math.abs(os.y2-os.y1)/2;
+        let hw=ohw,hh=ohh;
+        if(dragMode==='se'){hw=Math.max(5,lx);hh=Math.max(5,ly);}
+        else if(dragMode==='sw'){hw=Math.max(5,-lx);hh=Math.max(5,ly);}
+        else if(dragMode==='ne'){hw=Math.max(5,lx);hh=Math.max(5,-ly);}
+        else if(dragMode==='nw'){hw=Math.max(5,-lx);hh=Math.max(5,-ly);}
+        s.x1=cx-hw;s.y1=cy-hh;s.x2=cx+hw;s.y2=cy+hh;
+      }
+      redrawDrawCanvas();return;
+    }
+
+    if(drawTool==='pen'){
+      currentPenStroke.pts.push({x:p.x,y:p.y});ctx.lineTo(p.x,p.y);ctx.stroke();
+    } else if(drawTool==='eraser'){
+      // eraser handles clicks in start(), nothing to do on move
+    } else {
+      ctx.putImageData(drawSnap,0,0);
+      ctx.strokeStyle=drawColor; ctx.lineWidth=drawStroke;
+      const hasFill = fillColor && fillColor!=='none';
+      if(drawTool==='line'){
+        ctx.beginPath();ctx.moveTo(drawStartX,drawStartY);ctx.lineTo(p.x,p.y);ctx.stroke();
+      } else if(drawTool==='rect'){
+        if(hasFill){ ctx.fillStyle=fillColor; ctx.fillRect(drawStartX,drawStartY,p.x-drawStartX,p.y-drawStartY); }
+        ctx.strokeRect(drawStartX,drawStartY,p.x-drawStartX,p.y-drawStartY);
+      } else if(drawTool==='triangle'){
+        const mx=(drawStartX+p.x)/2;
+        ctx.beginPath();ctx.moveTo(mx,drawStartY);ctx.lineTo(drawStartX,p.y);ctx.lineTo(p.x,p.y);ctx.closePath();
+        if(hasFill){ ctx.fillStyle=fillColor; ctx.fill(); }
+        ctx.stroke();
+      } else if(drawTool==='circle'){
+        const rx=Math.abs(p.x-drawStartX)/2,ry=Math.abs(p.y-drawStartY)/2;
+        const ex=drawStartX+(p.x-drawStartX)/2,ey=drawStartY+(p.y-drawStartY)/2;
+        ctx.beginPath();ctx.ellipse(ex,ey,Math.max(1,rx),Math.max(1,ry),0,0,Math.PI*2);
+        if(hasFill){ ctx.fillStyle=fillColor; ctx.fill(); }
+        ctx.stroke();
+      }
+    }
+  }
+
+  function end(e){
+    if(!isDrawing)return;isDrawing=false;
+    const p=e.touches?{x:e.changedTouches[0].clientX-dc.getBoundingClientRect().left,y:e.changedTouches[0].clientY-dc.getBoundingClientRect().top}:pos(e);
+
+    if(drawTool==='select'){
+      // 드래그로 이동/크기/회전 완료 시 undo 저장
+      if(dragMode) saveUndo();
+      dragMode=null;origStroke=null;refreshBlankPreviews();drawMain();return;
+    }
+
+    const makeShape=(tool)=>({tool,color:drawColor,fill:fillColor,width:drawStroke,cx:(drawStartX+p.x)/2,cy:(drawStartY+p.y)/2,x1:Math.min(drawStartX,p.x),y1:Math.min(drawStartY,p.y),x2:Math.max(drawStartX,p.x),y2:Math.max(drawStartY,p.y),rot:0});
+
+    saveUndo();
+    if(drawTool==='pen'&&currentPenStroke){customStrokes[editTarget].push(currentPenStroke);currentPenStroke=null;}
+    else if(drawTool==='line') customStrokes[editTarget].push(makeShape('line'));
+    else if(drawTool==='rect') customStrokes[editTarget].push(makeShape('rect'));
+    else if(drawTool==='triangle') customStrokes[editTarget].push(makeShape('triangle'));
+    else if(drawTool==='circle') customStrokes[editTarget].push(makeShape('circle'));
+    // eraser: handled in start()
+
+    drawSnap=null;
+    redrawDrawCanvas();refreshBlankPreviews();drawMain();
+  }
+
+  dc.addEventListener('mousedown',start);dc.addEventListener('mousemove',move);dc.addEventListener('mouseup',end);
+  dc.addEventListener('mouseleave',()=>{if(isDrawing&&drawTool!=='select'){isDrawing=false;drawSnap=null;}});
+  dc.addEventListener('touchstart',start,{passive:false});dc.addEventListener('touchmove',move,{passive:false});dc.addEventListener('touchend',end);
+}
+
+// ============================================================  COLOR / TOOL UI
+function setDrawTool(t){
+  drawTool=t;
+  document.querySelectorAll('.btb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tool-'+t).classList.add('active');
+  const dc=document.getElementById('draw-canvas');
+  dc.style.cursor=t==='select'?'default':t==='eraser'?'cell':'crosshair';
+  if(t!=='select'){selectedIdx=-1;document.getElementById('del-btn').style.display='none';redrawDrawCanvas();}
+}
+function setColorMode(mode){
+  colorMode=mode;
+  document.getElementById('cmode-stroke').classList.toggle('active',mode==='stroke');
+  document.getElementById('cmode-fill').classList.toggle('active',mode==='fill');
+  const cur=mode==='stroke'?drawColor:fillColor;
+  const box=document.getElementById('cur-color');
+  if(cur==='none'){box.style.background='white';box.textContent='∅';box.style.color='#e33';}
+  else{box.style.background=cur;box.textContent='';}
+}
+function pickSwatch(el,color){
+  if(colorMode==='stroke'){if(color==='none')color='#222';drawColor=color;}
+  else fillColor=color;
+  const cur=colorMode==='stroke'?drawColor:fillColor;
+  const box=document.getElementById('cur-color');
+  if(cur==='none'){box.style.background='white';box.textContent='∅';box.style.color='#e33';}
+  else{box.style.background=cur;box.textContent='';}
+  if(drawTool==='eraser')setDrawTool('pen');
+}
+
+// ============================================================  CONTROLS
+function selectFractal(name){
+  if(playInterval){clearInterval(playInterval);playInterval=null;document.getElementById('play-btn').textContent='PLAY';}
+  currentFractal=name;currentStage=0;zoom=1;selectedIdx=-1;
+  document.querySelectorAll('.icon-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn-'+name).classList.add('active');
+  const dc=document.getElementById('draw-canvas'),mc=document.getElementById('main-canvas');
+  const btb=document.getElementById('blank-toolbar'),eb=document.getElementById('edit-banner');
+  document.getElementById('warn-msg').style.display='none';
+  if(name==='blank'){
+    btb.classList.add('visible');eb.classList.add('visible');
+    dc.style.display='block';mc.style.display='block';
+    ['next','initial'].forEach(s=>{document.getElementById('panel-'+s).classList.add('clickable');document.getElementById('hint-'+s).textContent='Edit';});
+    blankStage=0;customStrokes.initial=[];customStrokes.next=[];selectedIdx=-1;
+    dc.getContext('2d').clearRect(0,0,460,320);
+    setEditTarget('initial');
+  } else {
+    btb.classList.remove('visible');eb.classList.remove('visible');
+    document.getElementById('transform-toolbar').classList.remove('visible');
+    dc.style.display='none';mc.style.display='block';
+    ['next','initial'].forEach(s=>{document.getElementById('panel-'+s).classList.remove('clickable','editing');document.getElementById('hint-'+s).textContent='';});
+  }
+  render();
+}
+function nextStage(){
+  if(currentFractal==='blank'){blankStage=Math.min(blankStage+1,8);drawMain();updateTable();updatePreviews();return;}
+  if(currentStage<MAX_STAGE){currentStage++;render();}
+}
+function prevStage(){
+  if(currentFractal==='blank'){blankStage=Math.max(blankStage-1,0);drawMain();updateTable();updatePreviews();return;}
+  if(currentStage>0){currentStage--;render();}
+}
+function resetAll(){
+  if(currentFractal==='blank'){
+    blankStage=0;customStrokes.initial=[];customStrokes.next=[];selectedIdx=-1;
+    document.getElementById('draw-canvas').getContext('2d').clearRect(0,0,460,320);
+    document.getElementById('warn-msg').style.display='none';
+    document.getElementById('del-btn').style.display='none';
+    setEditTarget('initial');drawMain();updateTable();updatePreviews();return;
+  }
+  currentStage=0;zoom=1;render();
+}
+function zoomIn(){zoom=Math.min(zoom*1.3,8);drawMain();}
+function zoomOut(){zoom=Math.max(zoom/1.3,.3);drawMain();}
+function toggleHand(){document.getElementById('hand-btn').classList.toggle('ctrl-btn');}
+function togglePlay(){
+  if(currentFractal==='blank'){
+    const btn=document.getElementById('play-btn');
+    if(playInterval){clearInterval(playInterval);playInterval=null;btn.textContent='PLAY';}
+    else{btn.textContent='STOP';playInterval=setInterval(()=>{if(blankStage<8){blankStage++;drawMain();updateTable();updatePreviews();}else{clearInterval(playInterval);playInterval=null;btn.textContent='PLAY';}},1200);}
+    return;
+  }
+  const btn=document.getElementById('play-btn');
+  if(playInterval){clearInterval(playInterval);playInterval=null;btn.textContent='PLAY';}
+  else{btn.textContent='STOP';playInterval=setInterval(()=>{if(currentStage<MAX_STAGE){currentStage++;render();}else{clearInterval(playInterval);playInterval=null;btn.textContent='PLAY';}},900);}
+}
+function updateDimDisplay(){
+  const f=fractals[currentFractal];
+  const box=document.getElementById('dim-box');
+  const val=document.getElementById('dim-value');
+  const fml=document.getElementById('dim-formula');
+  if(!f||!box){return;}
+  box.style.display='block';
+  val.textContent=f.dim!==undefined?f.dim:'—';
+  fml.textContent=f.dimFormula||'';
+}
+function render(){drawMain();updateTable();updatePreviews();updateDimDisplay();}
+
+// ============================================================  UNDO
+function saveUndo(){
+  const tgt = editTarget;
+  undoHistory[tgt].push(JSON.parse(JSON.stringify(customStrokes[tgt])));
+  if(undoHistory[tgt].length > MAX_UNDO) undoHistory[tgt].shift();
+}
+
+function undo(){
+  const tgt = editTarget;
+  if(!undoHistory[tgt].length){ showHint('Nothing to undo'); return; }
+  customStrokes[tgt] = undoHistory[tgt].pop();
+  selectedIdx = -1;
+  document.getElementById('del-btn').style.display='none';
+  redrawDrawCanvas(); refreshBlankPreviews(); drawMain();
+  showHint('Undo complete');
+}
+
+// ============================================================  KEYBOARD SHORTCUTS
+document.addEventListener('keydown', function(e){
+  if(currentFractal!=='blank') return;
+  // input 요소 안에 있으면 무시
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA') return;
+
+  const ctrl = e.ctrlKey || e.metaKey;
+
+  if(ctrl && e.key==='z'){
+    e.preventDefault();
+    undo();
+  } else if(ctrl && e.key==='c'){
+    e.preventDefault();
+    copyToClipboard();
+  } else if(ctrl && e.key==='v'){
+    e.preventDefault();
+    pasteFromClipboard();
+  } else if(ctrl && e.key==='d'){
+    e.preventDefault();
+    // Duplicate: copy + paste immediately
+    copyToClipboard();
+    if(clipboard) pasteFromClipboard();
+  } else if(e.key==='Delete'||e.key==='Backspace'){
+    if(selectedIdx>=0){
+      e.preventDefault();
+      deleteSelected();
+    }
+  } else if(e.key==='Escape'){
+    selectedIdx=-1;
+    document.getElementById('del-btn').style.display='none';
+    redrawDrawCanvas();
+  }
+});
+
+// ============================================================  INIT
+drawIcons();setupDrawCanvas();render();
+</script>
+</body>
+</html>
